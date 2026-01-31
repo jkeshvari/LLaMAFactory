@@ -1,0 +1,566 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {
+    "id": "1oHFCsV0z-Jw"
+   },
+   "source": [
+    "# Finetune Llama-3 with LLaMA Factory\n",
+    "\n",
+    "Please use a **free** Tesla T4 Colab GPU to run this!\n",
+    "\n",
+    "Project homepage: https://github.com/hiyouga/LLaMA-Factory"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {
+    "id": "lr7rB3szzhtx"
+   },
+   "source": [
+    "## Install Dependencies"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "metadata": {
+    "id": "giM74oK1rRIH"
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "c:\\Users\\dr.keshvari\\Desktop\\MultiAssistan\\FineTune4\\LLaMA-Factory\\LLaMA-Factory\n"
+     ]
+    },
+    {
+     "name": "stderr",
+     "output_type": "stream",
+     "text": [
+      "Cloning into 'LLaMA-Factory'...\n"
+     ]
+    },
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      " Volume in drive C is Windows Server 2019\n",
+      " Volume Serial Number is 0E08-C5B0\n",
+      "\n",
+      " Directory of c:\\Users\\dr.keshvari\\Desktop\\MultiAssistan\\FineTune4\\LLaMA-Factory\\LLaMA-Factory\n",
+      "\n",
+      "12/15/2024  02:27 PM    <DIR>          .\n",
+      "12/15/2024  02:27 PM    <DIR>          ..\n",
+      "12/15/2024  02:27 PM               140 .dockerignore\n",
+      "12/15/2024  02:27 PM               646 .env.local\n",
+      "12/15/2024  02:27 PM                68 .gitattributes\n",
+      "12/15/2024  02:27 PM    <DIR>          .github\n",
+      "12/15/2024  02:27 PM             3,386 .gitignore\n",
+      "12/15/2024  02:27 PM               740 .pre-commit-config.yaml\n",
+      "12/15/2024  02:27 PM    <DIR>          assets\n",
+      "12/15/2024  02:27 PM             1,422 CITATION.cff\n",
+      "12/15/2024  02:27 PM    <DIR>          data\n",
+      "12/15/2024  02:27 PM    <DIR>          docker\n",
+      "12/15/2024  02:27 PM    <DIR>          evaluation\n",
+      "12/15/2024  02:27 PM    <DIR>          examples\n",
+      "12/15/2024  02:27 PM            11,525 LICENSE\n",
+      "12/15/2024  02:27 PM               412 Makefile\n",
+      "12/15/2024  02:27 PM                34 MANIFEST.in\n",
+      "12/15/2024  02:27 PM               678 pyproject.toml\n",
+      "12/15/2024  02:27 PM            54,834 README.md\n",
+      "12/15/2024  02:27 PM            54,443 README_zh.md\n",
+      "12/15/2024  02:27 PM               359 requirements.txt\n",
+      "12/15/2024  02:27 PM    <DIR>          scripts\n",
+      "12/15/2024  02:27 PM             3,877 setup.py\n",
+      "12/15/2024  02:27 PM    <DIR>          src\n",
+      "12/15/2024  02:27 PM    <DIR>          tests\n",
+      "              14 File(s)        132,564 bytes\n",
+      "              11 Dir(s)   1,707,569,152 bytes free\n",
+      "Requirement already satisfied: torch==2.3.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (2.3.1)\n",
+      "Requirement already satisfied: torchvision==0.18.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (0.18.1)\n",
+      "Requirement already satisfied: torchaudio==2.3.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (2.3.1)\n",
+      "Requirement already satisfied: filelock in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch==2.3.1) (3.16.1)\n",
+      "Requirement already satisfied: typing-extensions>=4.8.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch==2.3.1) (4.12.2)\n",
+      "Requirement already satisfied: sympy in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch==2.3.1) (1.13.1)\n",
+      "Requirement already satisfied: networkx in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch==2.3.1) (3.4.2)\n",
+      "Requirement already satisfied: jinja2 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch==2.3.1) (3.1.4)\n",
+      "Requirement already satisfied: fsspec in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch==2.3.1) (2024.9.0)\n",
+      "Requirement already satisfied: mkl<=2021.4.0,>=2021.1.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch==2.3.1) (2021.4.0)\n",
+      "Requirement already satisfied: numpy in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torchvision==0.18.1) (1.26.4)\n",
+      "Requirement already satisfied: pillow!=8.3.*,>=5.3.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torchvision==0.18.1) (10.4.0)\n",
+      "Requirement already satisfied: intel-openmp==2021.* in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from mkl<=2021.4.0,>=2021.1.1->torch==2.3.1) (2021.4.0)\n",
+      "Requirement already satisfied: tbb==2021.* in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from mkl<=2021.4.0,>=2021.1.1->torch==2.3.1) (2021.13.1)\n",
+      "Requirement already satisfied: MarkupSafe>=2.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from jinja2->torch==2.3.1) (2.1.5)\n",
+      "Requirement already satisfied: mpmath<1.4,>=1.1.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from sympy->torch==2.3.1) (1.3.0)\n"
+     ]
+    },
+    {
+     "name": "stderr",
+     "output_type": "stream",
+     "text": [
+      "WARNING: Skipping jax as it is not installed.\n"
+     ]
+    },
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Obtaining file:///C:/Users/dr.keshvari/Desktop/MultiAssistan/FineTune4/LLaMA-Factory/LLaMA-Factory\n",
+      "  Installing build dependencies: started\n",
+      "  Installing build dependencies: finished with status 'done'\n",
+      "  Checking if build backend supports build_editable: started\n",
+      "  Checking if build backend supports build_editable: finished with status 'done'\n",
+      "  Getting requirements to build editable: started\n",
+      "  Getting requirements to build editable: finished with status 'done'\n",
+      "  Preparing editable metadata (pyproject.toml): started\n",
+      "  Preparing editable metadata (pyproject.toml): finished with status 'done'\n",
+      "Requirement already satisfied: transformers<=4.46.1,>=4.41.2 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (4.46.1)\n",
+      "Requirement already satisfied: datasets<=3.1.0,>=2.16.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (3.1.0)\n",
+      "Requirement already satisfied: accelerate<=1.0.1,>=0.34.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (1.0.1)\n",
+      "Requirement already satisfied: peft<=0.12.0,>=0.11.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.12.0)\n",
+      "Requirement already satisfied: trl<=0.9.6,>=0.8.6 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.9.6)\n",
+      "Requirement already satisfied: tokenizers<0.20.4,>=0.19.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.20.3)\n",
+      "Requirement already satisfied: gradio<5.0.0,>=4.0.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (4.44.1)\n",
+      "Requirement already satisfied: pandas>=2.0.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (2.2.3)\n",
+      "Requirement already satisfied: scipy in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (1.14.1)\n",
+      "Requirement already satisfied: einops in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.8.0)\n",
+      "Requirement already satisfied: sentencepiece in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.2.0)\n",
+      "Requirement already satisfied: tiktoken in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.8.0)\n",
+      "Requirement already satisfied: protobuf in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (4.25.5)\n",
+      "Requirement already satisfied: uvicorn in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.30.6)\n",
+      "Requirement already satisfied: pydantic in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (2.9.2)\n",
+      "Requirement already satisfied: fastapi in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.111.0)\n",
+      "Requirement already satisfied: sse-starlette in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (2.1.3)\n",
+      "Requirement already satisfied: matplotlib>=3.7.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (3.9.3)\n",
+      "Requirement already satisfied: fire in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.7.0)\n",
+      "Requirement already satisfied: packaging in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (23.2)\n",
+      "Requirement already satisfied: pyyaml in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (6.0.2)\n",
+      "Requirement already satisfied: numpy<2.0.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (1.26.4)\n",
+      "Requirement already satisfied: av in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (12.3.0)\n",
+      "Requirement already satisfied: tyro<0.9.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.8.14)\n",
+      "Requirement already satisfied: torch>=1.13.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (2.3.1)\n",
+      "Collecting liger-kernel (from llamafactory==0.9.2.dev0)\n",
+      "  Using cached liger_kernel-0.5.2-py3-none-any.whl.metadata (20 kB)\n",
+      "Requirement already satisfied: bitsandbytes>=0.39.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from llamafactory==0.9.2.dev0) (0.41.2.post2)\n",
+      "Requirement already satisfied: psutil in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from accelerate<=1.0.1,>=0.34.0->llamafactory==0.9.2.dev0) (6.1.0)\n",
+      "Requirement already satisfied: huggingface-hub>=0.21.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from accelerate<=1.0.1,>=0.34.0->llamafactory==0.9.2.dev0) (0.26.2)\n",
+      "Requirement already satisfied: safetensors>=0.4.3 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from accelerate<=1.0.1,>=0.34.0->llamafactory==0.9.2.dev0) (0.4.5)\n",
+      "Requirement already satisfied: filelock in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (3.16.1)\n",
+      "Requirement already satisfied: pyarrow>=15.0.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (18.0.0)\n",
+      "Requirement already satisfied: dill<0.3.9,>=0.3.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (0.3.8)\n",
+      "Requirement already satisfied: requests>=2.32.2 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (2.32.3)\n",
+      "Requirement already satisfied: tqdm>=4.66.3 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (4.67.0)\n",
+      "Requirement already satisfied: xxhash in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (3.5.0)\n",
+      "Requirement already satisfied: multiprocess<0.70.17 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (0.70.16)\n",
+      "Requirement already satisfied: fsspec<=2024.9.0,>=2023.1.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from fsspec[http]<=2024.9.0,>=2023.1.0->datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (2024.9.0)\n",
+      "Requirement already satisfied: aiohttp in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from datasets<=3.1.0,>=2.16.0->llamafactory==0.9.2.dev0) (3.10.8)\n",
+      "Requirement already satisfied: aiofiles<24.0,>=22.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (23.2.1)\n",
+      "Requirement already satisfied: anyio<5.0,>=3.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (4.6.2.post1)\n",
+      "Requirement already satisfied: ffmpy in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (0.4.0)\n",
+      "Requirement already satisfied: gradio-client==1.3.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (1.3.0)\n",
+      "Requirement already satisfied: httpx>=0.24.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (0.27.2)\n",
+      "Requirement already satisfied: importlib-resources<7.0,>=1.3 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (6.4.5)\n",
+      "Requirement already satisfied: jinja2<4.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (3.1.4)\n",
+      "Requirement already satisfied: markupsafe~=2.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (2.1.5)\n",
+      "Requirement already satisfied: orjson~=3.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (3.10.11)\n",
+      "Requirement already satisfied: pillow<11.0,>=8.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (10.4.0)\n",
+      "Requirement already satisfied: pydub in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (0.25.1)\n",
+      "Requirement already satisfied: python-multipart>=0.0.9 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (0.0.9)\n",
+      "Requirement already satisfied: ruff>=0.2.2 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (0.8.2)\n",
+      "Requirement already satisfied: semantic-version~=2.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (2.10.0)\n",
+      "Requirement already satisfied: tomlkit==0.12.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (0.12.0)\n",
+      "Requirement already satisfied: typer<1.0,>=0.12 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (0.13.1)\n",
+      "Requirement already satisfied: typing-extensions~=4.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (4.12.2)\n",
+      "Requirement already satisfied: urllib3~=2.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (2.2.3)\n",
+      "Requirement already satisfied: websockets<13.0,>=10.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from gradio-client==1.3.0->gradio<5.0.0,>=4.0.0->llamafactory==0.9.2.dev0) (12.0)\n",
+      "Requirement already satisfied: starlette<0.38.0,>=0.37.2 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from fastapi->llamafactory==0.9.2.dev0) (0.37.2)\n",
+      "Requirement already satisfied: fastapi-cli>=0.0.2 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from fastapi->llamafactory==0.9.2.dev0) (0.0.5)\n",
+      "Requirement already satisfied: ujson!=4.0.2,!=4.1.0,!=4.2.0,!=4.3.0,!=5.0.0,!=5.1.0,>=4.0.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from fastapi->llamafactory==0.9.2.dev0) (5.10.0)\n",
+      "Requirement already satisfied: email_validator>=2.0.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from fastapi->llamafactory==0.9.2.dev0) (2.2.0)\n",
+      "Requirement already satisfied: contourpy>=1.0.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from matplotlib>=3.7.0->llamafactory==0.9.2.dev0) (1.3.1)\n",
+      "Requirement already satisfied: cycler>=0.10 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from matplotlib>=3.7.0->llamafactory==0.9.2.dev0) (0.12.1)\n",
+      "Requirement already satisfied: fonttools>=4.22.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from matplotlib>=3.7.0->llamafactory==0.9.2.dev0) (4.55.0)\n",
+      "Requirement already satisfied: kiwisolver>=1.3.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from matplotlib>=3.7.0->llamafactory==0.9.2.dev0) (1.4.7)\n",
+      "Requirement already satisfied: pyparsing>=2.3.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from matplotlib>=3.7.0->llamafactory==0.9.2.dev0) (3.2.0)\n",
+      "Requirement already satisfied: python-dateutil>=2.7 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from matplotlib>=3.7.0->llamafactory==0.9.2.dev0) (2.8.2)\n",
+      "Requirement already satisfied: pytz>=2020.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from pandas>=2.0.0->llamafactory==0.9.2.dev0) (2024.2)\n",
+      "Requirement already satisfied: tzdata>=2022.7 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from pandas>=2.0.0->llamafactory==0.9.2.dev0) (2024.2)\n",
+      "Requirement already satisfied: annotated-types>=0.6.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from pydantic->llamafactory==0.9.2.dev0) (0.7.0)\n",
+      "Requirement already satisfied: pydantic-core==2.23.4 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from pydantic->llamafactory==0.9.2.dev0) (2.23.4)\n",
+      "Requirement already satisfied: sympy in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch>=1.13.1->llamafactory==0.9.2.dev0) (1.13.1)\n",
+      "Requirement already satisfied: networkx in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch>=1.13.1->llamafactory==0.9.2.dev0) (3.4.2)\n",
+      "Requirement already satisfied: mkl<=2021.4.0,>=2021.1.1 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from torch>=1.13.1->llamafactory==0.9.2.dev0) (2021.4.0)\n",
+      "Requirement already satisfied: regex!=2019.12.17 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from transformers<=4.46.1,>=4.41.2->llamafactory==0.9.2.dev0) (2024.11.6)\n",
+      "Requirement already satisfied: docstring-parser>=0.16 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from tyro<0.9.0->llamafactory==0.9.2.dev0) (0.16)\n",
+      "Requirement already satisfied: rich>=11.1.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from tyro<0.9.0->llamafactory==0.9.2.dev0) (13.9.4)\n",
+      "Requirement already satisfied: shtab>=1.5.6 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from tyro<0.9.0->llamafactory==0.9.2.dev0) (1.7.1)\n",
+      "Requirement already satisfied: colorama>=0.4.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from tyro<0.9.0->llamafactory==0.9.2.dev0) (0.4.6)\n",
+      "Requirement already satisfied: click>=7.0 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from uvicorn->llamafactory==0.9.2.dev0) (8.1.7)\n",
+      "Requirement already satisfied: h11>=0.8 in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from uvicorn->llamafactory==0.9.2.dev0) (0.14.0)\n",
+      "Requirement already satisfied: termcolor in c:\\users\\dr.keshvari\\appdata\\local\\programs\\python\\python311\\lib\\site-packages (from fire->llamafactory==0.9.2.dev0) (2.5.0)\n",
+      "INFO: pip is looking at multiple versions of liger-kernel to determine which version is compatible with other requirements. This could take a while.\n",
+      "  Using cached liger_kernel-0.5.1-py3-none-any.whl.metadata (20 kB)\n",
+      "  Using cached liger_kernel-0.5.0-py3-none-any.whl.metadata (20 kB)\n",
+      "  Using cached liger_kernel-0.4.2-py3-none-any.whl.metadata (21 kB)\n",
+      "  Using cached liger_kernel-0.4.1-py3-none-any.whl.metadata (28 kB)\n",
+      "  Using cached liger_kernel-0.4.0-py3-none-any.whl.metadata (27 kB)\n",
+      "  Using cached liger_kernel-0.3.1-py3-none-any.whl.metadata (25 kB)\n",
+      "  Using cached liger_kernel-0.3.0-py3-none-any.whl.metadata (25 kB)\n",
+      "INFO: pip is still looking at multiple versions of liger-kernel to determine which version is compatible with other requirements. This could take a while.\n",
+      "  Using cached liger_kernel-0.2.1-py3-none-any.whl.metadata (17 kB)\n",
+      "  Using cached liger_kernel-0.2.0-py3-none-any.whl.metadata (17 kB)\n",
+      "  Using cached liger_kernel-0.1.1-py3-none-any.whl.metadata (14 kB)\n",
+      "  Using cached liger_kernel-0.1.0-py3-none-any.whl.metadata (504 bytes)\n",
+      "  Using cached liger_kernel-0.0.1-py3-none-any.whl.metadata (504 bytes)\n",
+      "INFO: This is taking longer than usual. You might need to provide the dependency resolver with stricter constraints to reduce runtime. See https://pip.pypa.io/warnings/backtracking for guidance. If you want to abort this run, press Ctrl + C.\n",
+      "  Using cached liger_kernel-0.0.0-py3-none-any.whl.metadata (461 bytes)\n",
+      "\n",
+      "The conflict is caused by:\n",
+      "    liger-kernel 0.5.2 depends on triton>=2.3.1\n",
+      "    liger-kernel 0.5.1 depends on triton>=2.3.1\n",
+      "    liger-kernel 0.5.0 depends on triton>=2.3.1\n",
+      "    liger-kernel 0.4.2 depends on triton>=2.3.1\n",
+      "    liger-kernel 0.4.1 depends on triton>=2.3.1\n",
+      "    liger-kernel 0.4.0 depends on triton>=2.3.1\n",
+      "    liger-kernel 0.3.1 depends on triton>=2.3.0\n",
+      "    liger-kernel 0.3.0 depends on triton>=2.3.0\n",
+      "    liger-kernel 0.2.1 depends on triton>=2.3.0\n",
+      "    liger-kernel 0.2.0 depends on triton>=2.3.0\n",
+      "    liger-kernel 0.1.1 depends on triton>=2.3.0\n",
+      "    liger-kernel 0.1.0 depends on triton>=2.3.0\n",
+      "    liger-kernel 0.0.1 depends on triton>=2.3.0\n",
+      "    liger-kernel 0.0.0 depends on triton>=2.3.0\n",
+      "\n",
+      "To fix this you could try to:\n",
+      "1. loosen the range of package versions you've specified\n",
+      "2. remove package versions to allow pip to attempt to solve the dependency conflict\n",
+      "\n"
+     ]
+    },
+    {
+     "name": "stderr",
+     "output_type": "stream",
+     "text": [
+      "ERROR: Cannot install llamafactory because these package versions have conflicting dependencies.\n",
+      "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts\n"
+     ]
+    }
+   ],
+   "source": [
+    "\n",
+    "!git clone --depth 1 https://github.com/hiyouga/LLaMA-Factory.git\n",
+    "%cd LLaMA-Factory\n",
+    "%ls\n",
+    "!pip install torch==2.3.1 torchvision==0.18.1 torchaudio==2.3.1\n",
+    "!pip uninstall -y jax\n",
+    "!pip install -e .[torch,bitsandbytes,liger-kernel]"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {
+    "id": "H9RXn_YQnn9f"
+   },
+   "source": [
+    "### Check GPU environment"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 8,
+   "metadata": {
+    "id": "ZkN-ktlsnrdU"
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Please set up a GPU before using LLaMA Factory: https://medium.com/mlearning-ai/training-yolov4-on-google-colab-316f8fff99c6\n"
+     ]
+    }
+   ],
+   "source": [
+    "import torch\n",
+    "try:\n",
+    "  assert torch.cuda.is_available() is True\n",
+    "except AssertionError:\n",
+    "  print(\"Please set up a GPU before using LLaMA Factory: https://medium.com/mlearning-ai/training-yolov4-on-google-colab-316f8fff99c6\")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {
+    "id": "TeYs5Lz-QJYk"
+   },
+   "source": [
+    "## Update Identity Dataset"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "metadata": {
+    "id": "ap_fvMBsQHJc"
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "c:\\Users\\dr.keshvari\\Desktop\\MultiAssistan\\FineTune4\\LLaMA-Factory\n"
+     ]
+    },
+    {
+     "name": "stderr",
+     "output_type": "stream",
+     "text": [
+      "C:\\Users\\dr.keshvari\\AppData\\Roaming\\Python\\Python311\\site-packages\\IPython\\core\\magics\\osm.py:417: UserWarning: This is now an optional IPython functionality, setting dhist requires you to install the `pickleshare` library.\n",
+      "  self.shell.db['dhist'] = compress_dhist(dhist)[-100:]\n"
+     ]
+    }
+   ],
+   "source": [
+    "import json\n",
+    "\n",
+    "%cd LLaMA-Factory/\n",
+    "\n",
+    "NAME = \"Llama-3\"\n",
+    "AUTHOR = \"LLaMA Factory\"\n",
+    "\n",
+    "with open(\"data/IranDataset.json\", \"r\", encoding=\"utf-8\") as f:\n",
+    "  dataset = json.load(f)\n",
+    "\n",
+    "for sample in dataset:\n",
+    "  sample[\"output\"] = sample[\"output\"].replace(\"{{\"+ \"name\" + \"}}\", NAME).replace(\"{{\"+ \"author\" + \"}}\", AUTHOR)\n",
+    "\n",
+    "with open(\"data/IranDataset.json\", \"w\", encoding=\"utf-8\") as f:\n",
+    "  json.dump(dataset, f, indent=2, ensure_ascii=False)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {
+    "id": "2QiXcvdzzW3Y"
+   },
+   "source": [
+    "## Fine-tune model via LLaMA Board"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {
+    "id": "YLsdS6V5yUMy"
+   },
+   "outputs": [],
+   "source": [
+    "%cd /content/LLaMA-Factory/\n",
+    "!GRADIO_SHARE=1 llamafactory-cli webui"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {
+    "id": "rgR3UFhB0Ifq"
+   },
+   "source": [
+    "## Fine-tune model via Command Line\n",
+    "\n",
+    "It takes ~30min for training."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {
+    "colab": {
+     "base_uri": "https://localhost:8080/"
+    },
+    "id": "CS0Qk5OR0i4Q",
+    "outputId": "bf1de58f-317c-407c-c8ac-5b7eea085088"
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "/content/LLaMA-Factory\n"
+     ]
+    }
+   ],
+   "source": [
+    "import json\n",
+    "\n",
+    "args = dict(\n",
+    "  stage=\"sft\",                        # do supervised fine-tuning\n",
+    "  do_train=True,\n",
+    "  model_name_or_path=\"unsloth/llama-3-8b-Instruct-bnb-4bit\", # use bnb-4bit-quantized Llama-3-8B-Instruct model\n",
+    "  dataset=\"identity,alpaca_en_demo\",             # use alpaca and identity datasets\n",
+    "  template=\"llama3\",                     # use llama3 prompt template\n",
+    "  finetuning_type=\"lora\",                   # use LoRA adapters to save memory\n",
+    "  lora_target=\"all\",                     # attach LoRA adapters to all linear layers\n",
+    "  output_dir=\"llama3_lora\",                  # the path to save LoRA adapters\n",
+    "  per_device_train_batch_size=2,               # the batch size\n",
+    "  gradient_accumulation_steps=4,               # the gradient accumulation steps\n",
+    "  lr_scheduler_type=\"cosine\",                 # use cosine learning rate scheduler\n",
+    "  logging_steps=10,                      # log every 10 steps\n",
+    "  warmup_ratio=0.1,                      # use warmup scheduler\n",
+    "  save_steps=1000,                      # save checkpoint every 1000 steps\n",
+    "  learning_rate=5e-5,                     # the learning rate\n",
+    "  num_train_epochs=3.0,                    # the epochs of training\n",
+    "  max_samples=500,                      # use 500 examples in each dataset\n",
+    "  max_grad_norm=1.0,                     # clip gradient norm to 1.0\n",
+    "  loraplus_lr_ratio=16.0,                   # use LoRA+ algorithm with lambda=16.0\n",
+    "  fp16=True,                         # use float16 mixed precision training\n",
+    "  use_liger_kernel=True,                   # use liger kernel for efficient training\n",
+    ")\n",
+    "\n",
+    "json.dump(args, open(\"train_llama3.json\", \"w\", encoding=\"utf-8\"), indent=2)\n",
+    "\n",
+    "%cd /content/LLaMA-Factory/\n",
+    "\n",
+    "!llamafactory-cli train train_llama3.json"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {
+    "id": "PVNaC-xS5N40"
+   },
+   "source": [
+    "## Infer the fine-tuned model"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {
+    "id": "oh8H9A_25SF9"
+   },
+   "outputs": [],
+   "source": [
+    "from llamafactory.chat import ChatModel\n",
+    "from llamafactory.extras.misc import torch_gc\n",
+    "\n",
+    "%cd /content/LLaMA-Factory/\n",
+    "\n",
+    "args = dict(\n",
+    "  model_name_or_path=\"unsloth/llama-3-8b-Instruct-bnb-4bit\", # use bnb-4bit-quantized Llama-3-8B-Instruct model\n",
+    "  adapter_name_or_path=\"llama3_lora\",            # load the saved LoRA adapters\n",
+    "  template=\"llama3\",                     # same to the one in training\n",
+    "  finetuning_type=\"lora\",                  # same to the one in training\n",
+    "  quantization_bit=4,                    # load 4-bit quantized model\n",
+    ")\n",
+    "chat_model = ChatModel(args)\n",
+    "\n",
+    "messages = []\n",
+    "print(\"Welcome to the CLI application, use `clear` to remove the history, use `exit` to exit the application.\")\n",
+    "while True:\n",
+    "  query = input(\"\\nUser: \")\n",
+    "  if query.strip() == \"exit\":\n",
+    "    break\n",
+    "  if query.strip() == \"clear\":\n",
+    "    messages = []\n",
+    "    torch_gc()\n",
+    "    print(\"History has been removed.\")\n",
+    "    continue\n",
+    "\n",
+    "  messages.append({\"role\": \"user\", \"content\": query})\n",
+    "  print(\"Assistant: \", end=\"\", flush=True)\n",
+    "\n",
+    "  response = \"\"\n",
+    "  for new_text in chat_model.stream_chat(messages):\n",
+    "    print(new_text, end=\"\", flush=True)\n",
+    "    response += new_text\n",
+    "  print()\n",
+    "  messages.append({\"role\": \"assistant\", \"content\": response})\n",
+    "\n",
+    "torch_gc()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {
+    "id": "kTESHaFvbNTr"
+   },
+   "source": [
+    "## Merge the LoRA adapter and optionally upload model\n",
+    "\n",
+    "NOTE: the Colab free version has merely 12GB RAM, where merging LoRA of a 8B model needs at least 18GB RAM, thus you **cannot** perform it in the free version."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {
+    "id": "mcNcHcA4bf4Z"
+   },
+   "outputs": [],
+   "source": [
+    "!huggingface-cli login"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {
+    "id": "IMojogHbaOZF"
+   },
+   "outputs": [],
+   "source": [
+    "import json\n",
+    "\n",
+    "args = dict(\n",
+    "  model_name_or_path=\"meta-llama/Meta-Llama-3-8B-Instruct\", # use official non-quantized Llama-3-8B-Instruct model\n",
+    "  adapter_name_or_path=\"llama3_lora\",            # load the saved LoRA adapters\n",
+    "  template=\"llama3\",                     # same to the one in training\n",
+    "  finetuning_type=\"lora\",                  # same to the one in training\n",
+    "  export_dir=\"llama3_lora_merged\",              # the path to save the merged model\n",
+    "  export_size=2,                       # the file shard size (in GB) of the merged model\n",
+    "  export_device=\"cpu\",                    # the device used in export, can be chosen from `cpu` and `cuda`\n",
+    "  #export_hub_model_id=\"your_id/your_model\",         # the Hugging Face hub ID to upload model\n",
+    ")\n",
+    "\n",
+    "json.dump(args, open(\"merge_llama3.json\", \"w\", encoding=\"utf-8\"), indent=2)\n",
+    "\n",
+    "%cd /content/LLaMA-Factory/\n",
+    "\n",
+    "!llamafactory-cli export merge_llama3.json"
+   ]
+  }
+ ],
+ "metadata": {
+  "accelerator": "GPU",
+  "colab": {
+   "gpuType": "T4",
+   "provenance": [
+    {
+     "file_id": "1eRTPn37ltBbYsISy9Aw2NuI2Aq5CQrD9",
+     "timestamp": 1733898575791
+    }
+   ]
+  },
+  "kernelspec": {
+   "display_name": "Python 3",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.11.9"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 0
+}
